@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Canvas Builder MD</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main id="appShell" class="app-shell">
+      <aside class="editor-panel" aria-label="Editor Markdown">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">Canvas Builder MD</p>
+            <h1>Editor MVP</h1>
+          </div>
+          <button id="closeEditorButton" class="icon-button" type="button" title="Fechar editor" aria-label="Fechar editor">
+            <i data-lucide="panel-left-close"></i>
+          </button>
+        </div>
+
+        <div class="controls">
+          <label class="switch">
+            <input id="iconsToggle" type="checkbox" checked>
+            <span>Exibir icones</span>
+          </label>
+          <button id="renderButton" type="button">
+            <i data-lucide="refresh-cw"></i>
+            Renderizar
+          </button>
+          <button id="printButton" type="button">
+            <i data-lucide="printer"></i>
+            Imprimir
+          </button>
+          <button id="downloadButton" type="button">
+            <i data-lucide="download"></i>
+            Baixar MD
+          </button>
+          <button id="resetButton" type="button">
+            <i data-lucide="rotate-ccw"></i>
+            Restaurar
+          </button>
+        </div>
+        <p id="sourceStatus" class="source-status">Carregando Markdown...</p>
+
+        <textarea id="markdownInput" spellcheck="false" aria-label="Markdown do canvas"></textarea>
+      </aside>
+
+      <section class="preview-panel" aria-label="Previsualizacao do canvas">
+        <nav class="canvas-toolbar" aria-label="Acoes do canvas">
+          <button id="openEditorButton" class="link-button" type="button" aria-expanded="false">
+            <i data-lucide="file-pen-line"></i>
+            Editar Markdown
+          </button>
+          <button id="downloadToolbarButton" type="button">
+            <i data-lucide="download"></i>
+            Baixar Markdown
+          </button>
+          <label class="switch toolbar-switch">
+            <input id="toolbarIconsToggle" type="checkbox" checked>
+            <span>Exibir icones</span>
+          </label>
+          <button id="printToolbarButton" type="button">
+            <i data-lucide="printer"></i>
+            Imprimir
+          </button>
+        </nav>
+        <div id="canvasRoot" class="canvas-page"></div>
+      </section>
+    </main>
+
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
