@@ -136,10 +136,20 @@ const sectionMeta = {
 };
 
 const leanSectionMeta = {
+  identificacao: {
+    number: "",
+    title: "Identificação do Produto",
+    subtitle: "",
+    className: "block-identificacao lean-identification",
+    fields: [
+      ["Título do Produto", "Informe o nome do produto, serviço ou solução."],
+      ["Autoria", "Informe a autoria ou equipe responsável."]
+    ]
+  },
   problema: {
     number: "1",
     title: "Problema",
-    subtitle: "A dor",
+    subtitle: "",
     className: "block-problem",
     fields: [
       ["Principais Problemas", "- Problema 1\n- Problema 2\n- Problema 3"],
@@ -340,22 +350,30 @@ const markdownInput = document.querySelector("#markdownInput");
 const canvasRoot = document.querySelector("#canvasRoot");
 const appShell = document.querySelector("#appShell");
 const iconsToggle = document.querySelector("#iconsToggle");
-const toolbarIconsToggle = document.querySelector("#toolbarIconsToggle");
 const templateSelect = document.querySelector("#templateSelect");
 const renderButton = document.querySelector("#renderButton");
 const resetButton = document.querySelector("#resetButton");
 const printButton = document.querySelector("#printButton");
 const printToolbarButton = document.querySelector("#printToolbarButton");
 const downloadButton = document.querySelector("#downloadButton");
-const downloadToolbarButton = document.querySelector("#downloadToolbarButton");
 const downloadHtmlButton = document.querySelector("#downloadHtmlButton");
-const downloadHtmlToolbarButton = document.querySelector("#downloadHtmlToolbarButton");
-const loadLeanCanvasExampleButton = document.querySelector("#loadLeanCanvasExample");
 const markdownFileInput = document.querySelector("#markdownFileInput");
 const openEditorButton = document.querySelector("#openEditorButton");
 const closeEditorButton = document.querySelector("#closeEditorButton");
 const sourceStatus = document.querySelector("#sourceStatus");
 let sourceMarkdown = defaultMarkdown;
+let hasPendingDownload = false;
+
+const canvasPresets = {
+  "ptt-enfermagem": {
+    label: "PTT Enfermagem",
+    path: "/content/ptt-enfermagem-canvas.md"
+  },
+  "lean-canvas": {
+    label: "Lean Canvas",
+    path: "/content/lean-canvas.md"
+  }
+};
 
 function escapeHtml(value) {
   return String(value)
@@ -616,7 +634,7 @@ function renderBlock(section, templateName, templateConfig, icons) {
       <div class="block-head">
         <div class="block-icon">${renderIcon(icon)}</div>
         <div>
-          <div class="title-row"><span class="block-number">${meta.number}</span><h3>${escapeHtml(meta.title)}</h3></div>
+          <div class="title-row">${meta.number ? `<span class="block-number">${meta.number}</span>` : ""}<h3>${escapeHtml(meta.title)}</h3></div>
           ${meta.subtitle ? `<p class="block-subtitle">${escapeHtml(meta.subtitle)}</p>` : ""}
         </div>
       </div>
@@ -644,7 +662,7 @@ function renderCanvas() {
         <h2>${escapeHtml(data.title || templateConfig.title)}</h2>
         <p>${escapeHtml(data.subtitle || templateConfig.subtitle)}</p>
       </div>
-      <div class="header-people">${renderIcon("users-round")}</div>
+      <div class="header-logo"><img src="imgs/logo.png" alt="Logo"></div>
     </header>
     <div class="canvas-grid">
       ${sections.map((section) => renderBlock(section, template, templateConfig, icons)).join("")}
@@ -660,7 +678,6 @@ function syncIconToggleFromMarkdown() {
   const { data } = parseFrontMatter(markdownInput.value);
   if (data.visual && typeof data.visual.icons === "boolean") {
     iconsToggle.checked = data.visual.icons;
-    toolbarIconsToggle.checked = data.visual.icons;
   }
   templateSelect.value = templateRegistry[data.template] ? data.template : "ptt-enfermagem";
 }
@@ -669,11 +686,13 @@ loadInitialMarkdown();
 
 renderButton.addEventListener("click", () => {
   localStorage.setItem("canvas-builder-md", markdownInput.value);
+  hasPendingDownload = true;
   renderCanvas();
 });
 
 markdownInput.addEventListener("input", () => {
   localStorage.setItem("canvas-builder-md", markdownInput.value);
+  hasPendingDownload = true;
   renderCanvas();
 });
 
@@ -681,42 +700,32 @@ canvasRoot.addEventListener("focusout", syncMarkdownFromCanvas);
 canvasRoot.addEventListener("change", syncMarkdownFromCanvas);
 
 iconsToggle.addEventListener("change", () => {
-  toolbarIconsToggle.checked = iconsToggle.checked;
-  renderCanvas();
-});
-
-toolbarIconsToggle.addEventListener("change", () => {
-  iconsToggle.checked = toolbarIconsToggle.checked;
   renderCanvas();
 });
 
 resetButton.addEventListener("click", () => {
   markdownInput.value = sourceMarkdown;
   localStorage.removeItem("canvas-builder-md");
+  hasPendingDownload = false;
   syncIconToggleFromMarkdown();
   renderCanvas();
 });
 
-printButton.addEventListener("click", () => window.print());
-printToolbarButton.addEventListener("click", () => window.print());
+printButton.addEventListener("click", printCanvasPdf);
+printToolbarButton.addEventListener("click", printCanvasPdf);
 downloadButton.addEventListener("click", downloadMarkdown);
-downloadToolbarButton.addEventListener("click", downloadMarkdown);
 downloadHtmlButton.addEventListener("click", downloadHtml);
-downloadHtmlToolbarButton.addEventListener("click", downloadHtml);
-loadLeanCanvasExampleButton.addEventListener("click", loadLeanCanvasExample);
 markdownFileInput.addEventListener("change", uploadMarkdown);
-templateSelect.addEventListener("change", () => {
-  if (templateSelect.value === "lean-canvas") {
-    loadLeanCanvasExample();
+templateSelect.addEventListener("change", async () => {
+  const nextTemplate = templateSelect.value;
+  const currentTemplate = parseFrontMatter(markdownInput.value).data.template || "ptt-enfermagem";
+
+  if (!(await confirmPendingDownload())) {
+    templateSelect.value = currentTemplate;
     return;
   }
 
-  markdownInput.value = parseFrontMatter(sourceMarkdown).data.template === "ptt-enfermagem"
-    ? sourceMarkdown
-    : defaultMarkdown;
-  localStorage.setItem("canvas-builder-md", markdownInput.value);
-  syncIconToggleFromMarkdown();
-  renderCanvas();
+  await loadCanvasPreset(nextTemplate);
 });
 openEditorButton.addEventListener("click", () => setEditorOpen(true));
 closeEditorButton.addEventListener("click", () => setEditorOpen(false));
@@ -731,6 +740,7 @@ async function loadInitialMarkdown() {
       sourceMarkdown = await response.text();
       markdownInput.value = sourceMarkdown;
       localStorage.removeItem("canvas-builder-md");
+      hasPendingDownload = false;
       sourceStatus.textContent = "Markdown carregado de .env: MARKDOWN_PATH";
     } catch (error) {
       markdownInput.value = savedMarkdown || defaultMarkdown;
@@ -770,6 +780,23 @@ function downloadMarkdown() {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+  hasPendingDownload = false;
+}
+
+function printCanvasPdf() {
+  syncMarkdownFromCanvas();
+  const { data } = parseFrontMatter(markdownInput.value);
+  const previousTitle = document.title;
+  document.title = data.title ? `${data.title} - Canvas` : "Canvas";
+  document.body.classList.add("printing-canvas");
+
+  window.setTimeout(() => {
+    window.print();
+    window.setTimeout(() => {
+      document.body.classList.remove("printing-canvas");
+      document.title = previousTitle;
+    }, 300);
+  }, 50);
 }
 
 function syncMarkdownFromCanvas() {
@@ -777,30 +804,58 @@ function syncMarkdownFromCanvas() {
   const markdown = buildMarkdownFromCanvas();
   markdownInput.value = markdown;
   localStorage.setItem("canvas-builder-md", markdown);
+  hasPendingDownload = true;
 }
 
-async function loadLeanCanvasExample() {
+async function confirmPendingDownload() {
+  if (!hasPendingDownload) return true;
+
+  const shouldDownload = window.confirm(
+    "Ha alteracoes no canvas atual que ainda nao foram baixadas em Markdown.\n\nClique em OK para baixar o Markdown antes de continuar.\nClique em Cancelar para permanecer neste canvas."
+  );
+
+  if (shouldDownload) {
+    downloadMarkdown();
+    return true;
+  }
+
+  return false;
+}
+
+async function loadCanvasPreset(templateName) {
+  const preset = canvasPresets[templateName];
+  if (!preset) return;
+
   try {
-    const response = await fetch("/examples/lean-canvas.md", { cache: "no-store" });
+    const response = await fetch(preset.path, { cache: "no-store" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    markdownInput.value = await response.text();
-    localStorage.setItem("canvas-builder-md", markdownInput.value);
+    sourceMarkdown = await response.text();
+    markdownInput.value = sourceMarkdown;
+    localStorage.removeItem("canvas-builder-md");
+    hasPendingDownload = false;
     syncIconToggleFromMarkdown();
     renderCanvas();
-    sourceStatus.textContent = "Exemplo Lean Canvas carregado.";
+    sourceStatus.textContent = `${preset.label} carregado de ${preset.path}.`;
   } catch (error) {
-    sourceStatus.textContent = `Nao foi possivel carregar o exemplo Lean Canvas: ${error.message}`;
+    sourceStatus.textContent = `Nao foi possivel carregar ${preset.label}: ${error.message}`;
   }
 }
 
-function uploadMarkdown(event) {
+async function uploadMarkdown(event) {
   const [file] = event.target.files;
   if (!file) return;
+
+  if (!(await confirmPendingDownload())) {
+    markdownFileInput.value = "";
+    return;
+  }
 
   const reader = new FileReader();
   reader.addEventListener("load", () => {
     markdownInput.value = String(reader.result || "");
     localStorage.setItem("canvas-builder-md", markdownInput.value);
+    sourceMarkdown = markdownInput.value;
+    hasPendingDownload = false;
     syncIconToggleFromMarkdown();
     renderCanvas();
     sourceStatus.textContent = `Arquivo carregado: ${file.name}`;
@@ -826,7 +881,8 @@ function buildMarkdownFromCanvas() {
       return `### ${title}\n${content}`;
     });
 
-    return `## ${meta.number}. ${meta.title}\n\n${fields.join("\n\n")}`;
+    const heading = meta.number ? `## ${meta.number}. ${meta.title}` : `## ${meta.title}`;
+    return `${heading}\n\n${fields.join("\n\n")}`;
   }).filter(Boolean);
 
   return `${frontMatter || "---\ntemplate: ptt-enfermagem\n---"}\n\n${sections.join("\n\n")}\n`;

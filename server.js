@@ -5,7 +5,7 @@ const path = require("node:path");
 const rootDir = __dirname;
 const env = readEnv(path.join(rootDir, ".env"));
 const port = Number(process.env.PORT || env.PORT || 5173);
-const markdownPath = resolveInsideRoot(process.env.MARKDOWN_PATH || env.MARKDOWN_PATH || "content/canvas.md");
+const markdownPath = resolveInsideRoot(process.env.MARKDOWN_PATH || env.MARKDOWN_PATH || "content/ptt-enfermagem-canvas.md");
 
 const mimeTypes = {
   ".html": "text/html; charset=utf-8",

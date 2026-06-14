@@ -12,6 +12,14 @@ visual:
   palette: digital-lean
 ---
 
+## Identificação do Produto
+
+### Título do Produto
+Aplicativo de apoio à triagem de enfermagem.
+
+### Autoria
+Flávio Seixas.
+
 ## Problema
 
 ### Principais Problemas
