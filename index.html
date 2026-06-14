@@ -20,9 +20,25 @@
         </div>
 
         <div class="controls">
+          <label class="select-control">
+            <span>Template</span>
+            <select id="templateSelect">
+              <option value="ptt-enfermagem">PTT Enfermagem</option>
+              <option value="lean-canvas">Lean Canvas</option>
+            </select>
+          </label>
           <label class="switch">
             <input id="iconsToggle" type="checkbox" checked>
             <span>Exibir icones</span>
+          </label>
+          <button id="loadLeanCanvasExample" type="button">
+            <i data-lucide="layout-template"></i>
+            Exemplo Lean
+          </button>
+          <label class="file-button">
+            <i data-lucide="upload"></i>
+            Upload MD
+            <input id="markdownFileInput" type="file" accept=".md,.markdown,text/markdown,text/plain">
           </label>
           <button id="renderButton" type="button">
             <i data-lucide="refresh-cw"></i>
@@ -35,6 +51,10 @@
           <button id="downloadButton" type="button">
             <i data-lucide="download"></i>
             Baixar MD
+          </button>
+          <button id="downloadHtmlButton" type="button">
+            <i data-lucide="file-code"></i>
+            Baixar HTML
           </button>
           <button id="resetButton" type="button">
             <i data-lucide="rotate-ccw"></i>
@@ -55,6 +75,10 @@
           <button id="downloadToolbarButton" type="button">
             <i data-lucide="download"></i>
             Baixar Markdown
+          </button>
+          <button id="downloadHtmlToolbarButton" type="button">
+            <i data-lucide="file-code"></i>
+            Baixar HTML
           </button>
           <label class="switch toolbar-switch">
             <input id="toolbarIconsToggle" type="checkbox" checked>

@@ -26,15 +26,22 @@ const iconMap = {
   },
   "lean-canvas": {
     page: "layout-template",
+    identificacao: "clipboard-list",
     problema: "circle-alert",
-    segmentos: "users",
-    propostaValor: "gem",
     solucao: "lightbulb",
+    "metricas-chave": "chart-column",
+    proposta: "gem",
+    "proposta-valor-unica": "gem",
+    vantagem: "shield-check",
+    "vantagem-injusta": "shield-check",
+    segmentos: "users-round",
+    "segmentos-clientes": "users-round",
     canais: "route",
-    receitas: "badge-dollar-sign",
     custos: "calculator",
-    metricas: "chart-column",
-    vantagem: "shield-check"
+    "estrutura-custos": "calculator",
+    receitas: "badge-dollar-sign",
+    "fontes-receita": "badge-dollar-sign",
+    metricas: "chart-column"
   },
   "business-model-canvas": {
     page: "briefcase-business",
@@ -125,6 +132,109 @@ const sectionMeta = {
       ["Comprovacao Auditavel", "- [ ] PDF do produto\n- [ ] Link de acesso\n- [ ] Registro, patente, marca, software ou ANVISA\n- [ ] Certificados, declaracoes ou atestados"],
       ["Popularizacao da Ciencia e Difusao", "- [ ] Midias digitais\n- [ ] Publicacoes\n- [ ] Eventos\n- [ ] Intervencoes em servicos/comunidade"]
     ]
+  }
+};
+
+const leanSectionMeta = {
+  problema: {
+    number: "1",
+    title: "Problema",
+    subtitle: "A dor",
+    className: "block-problem",
+    fields: [
+      ["Principais Problemas", "- Problema 1\n- Problema 2\n- Problema 3"],
+      ["Alternativas Existentes", "- Alternativa 1\n- Alternativa 2"]
+    ]
+  },
+  solucao: {
+    number: "4",
+    title: "Solução",
+    subtitle: "",
+    className: "block-solution",
+    fields: [
+      ["Solução Proposta", "Descrição da solução."],
+      ["Funcionalidades Principais", "- Funcionalidade 1\n- Funcionalidade 2\n- Funcionalidade 3"]
+    ]
+  },
+  metricas: {
+    number: "8",
+    title: "Métricas-Chave",
+    subtitle: "",
+    className: "block-key-metrics",
+    fields: [
+      ["Indicadores", "- Indicador 1\n- Indicador 2\n- Indicador 3"]
+    ]
+  },
+  proposta: {
+    number: "3",
+    title: "Proposta de Valor Única",
+    subtitle: "",
+    className: "block-unique-value-proposition",
+    fields: [
+      ["Proposta Central de Valor", "Descrição da proposta de valor."],
+      ["Frase de Impacto", "Frase curta que resume o valor central."]
+    ]
+  },
+  vantagem: {
+    number: "9",
+    title: "Vantagem Injusta",
+    subtitle: "",
+    className: "block-unfair-advantage",
+    fields: [
+      ["Vantagens Difíceis de Copiar", "- Vantagem 1\n- Vantagem 2\n- Vantagem 3"]
+    ]
+  },
+  canais: {
+    number: "5",
+    title: "Canais",
+    subtitle: "",
+    className: "block-channels",
+    fields: [
+      ["Canais", "- Canal 1\n- Canal 2\n- Canal 3"]
+    ]
+  },
+  segmentos: {
+    number: "2",
+    title: "Segmentos de Clientes",
+    subtitle: "",
+    className: "block-customer-segments",
+    fields: [
+      ["Segmentos de Clientes", "- Segmento 1\n- Segmento 2\n- Segmento 3"],
+      ["Primeiros Adotantes", "- Primeiro adotante 1\n- Primeiro adotante 2"]
+    ]
+  },
+  custos: {
+    number: "7",
+    title: "Estrutura de Custos",
+    subtitle: "",
+    className: "block-cost-structure",
+    fields: [
+      ["Principais Custos", "- Custo 1\n- Custo 2\n- Custo 3"]
+    ]
+  },
+  receitas: {
+    number: "6",
+    title: "Fontes de Receita",
+    subtitle: "",
+    className: "block-revenue-streams",
+    fields: [
+      ["Fontes de Receita", "- Fonte de receita 1\n- Fonte de receita 2\n- Fonte de receita 3"]
+    ]
+  }
+};
+
+const templateRegistry = {
+  "ptt-enfermagem": {
+    className: "template-ptt-enfermagem",
+    title: "Canvas de Produtos Tecnicos e Tecnologicos (PTT) - Enfermagem",
+    subtitle: "Ciencia, cuidado e impacto social para o SUS e para a sociedade",
+    sections: sectionMeta
+  },
+  "lean-canvas": {
+    className: "template-lean-canvas",
+    title: "Lean Canvas",
+    subtitle: "Mapeie seu modelo de negócio, suas hipóteses e sua estratégia de validação",
+    sections: leanSectionMeta
   }
 };
 
@@ -231,12 +341,17 @@ const canvasRoot = document.querySelector("#canvasRoot");
 const appShell = document.querySelector("#appShell");
 const iconsToggle = document.querySelector("#iconsToggle");
 const toolbarIconsToggle = document.querySelector("#toolbarIconsToggle");
+const templateSelect = document.querySelector("#templateSelect");
 const renderButton = document.querySelector("#renderButton");
 const resetButton = document.querySelector("#resetButton");
 const printButton = document.querySelector("#printButton");
 const printToolbarButton = document.querySelector("#printToolbarButton");
 const downloadButton = document.querySelector("#downloadButton");
 const downloadToolbarButton = document.querySelector("#downloadToolbarButton");
+const downloadHtmlButton = document.querySelector("#downloadHtmlButton");
+const downloadHtmlToolbarButton = document.querySelector("#downloadHtmlToolbarButton");
+const loadLeanCanvasExampleButton = document.querySelector("#loadLeanCanvasExample");
+const markdownFileInput = document.querySelector("#markdownFileInput");
 const openEditorButton = document.querySelector("#openEditorButton");
 const closeEditorButton = document.querySelector("#closeEditorButton");
 const sourceStatus = document.querySelector("#sourceStatus");
@@ -258,6 +373,15 @@ function slugify(value) {
     .toLowerCase();
 
   if (normalized.includes("identificacao")) return "identificacao";
+  if (normalized.includes("problema") || normalized.includes("problem")) return "problema";
+  if (normalized.includes("solucao") || normalized.includes("solution")) return "solucao";
+  if (normalized.includes("metricas") || normalized.includes("key metrics")) return "metricas";
+  if (normalized.includes("proposta") || normalized.includes("valor unica") || normalized.includes("unique value")) return "proposta";
+  if (normalized.includes("vantagem") || normalized.includes("unfair advantage")) return "vantagem";
+  if (normalized.includes("canais") || normalized.includes("channels")) return "canais";
+  if (normalized.includes("segmentos") || normalized.includes("clientes") || normalized.includes("customer segments")) return "segmentos";
+  if (normalized.includes("custos") || normalized.includes("cost structure")) return "custos";
+  if (normalized.includes("receita") || normalized.includes("revenue streams")) return "receitas";
   if (normalized.includes("aderencia")) return "aderencia";
   if (normalized.includes("demanda")) return "demanda";
   if (normalized.includes("desenvolvimento")) return "desenvolvimento";
@@ -306,6 +430,13 @@ function parseFrontMatter(source) {
   });
 
   return { data, body };
+}
+
+function getFrontMatterText(source) {
+  if (!source.startsWith("---")) return "";
+  const end = source.indexOf("\n---", 3);
+  if (end === -1) return "";
+  return source.slice(0, end + 4).trim();
 }
 
 function parseYamlValue(value) {
@@ -420,11 +551,15 @@ function fieldIcon(sectionKey, title, icons) {
   return "file-text";
 }
 
-function mergeSections(parsedSections) {
+function getTemplate(templateName) {
+  return templateRegistry[templateName] || templateRegistry["ptt-enfermagem"];
+}
+
+function mergeSections(parsedSections, templateConfig) {
   const byKey = new Map(parsedSections.map((section) => [section.key, section]));
-  return Object.keys(sectionMeta).map((key) => {
+  return Object.keys(templateConfig.sections).map((key) => {
     const parsed = byKey.get(key);
-    const meta = sectionMeta[key];
+    const meta = templateConfig.sections[key];
     return {
       key,
       icon: parsed?.icon || "",
@@ -433,25 +568,33 @@ function mergeSections(parsedSections) {
   });
 }
 
-function renderField(field, sectionKey, icons) {
+function isLeanSubarea(sectionKey, title) {
+  const normalized = slugify(title);
+  return (sectionKey === "problema" && normalized === "alternativas-existentes")
+    || (sectionKey === "segmentos" && normalized === "primeiros-adotantes");
+}
+
+function renderField(field, sectionKey, icons, fieldIndex, templateName) {
   const icon = fieldIcon(sectionKey, field.title, icons);
+  const subarea = templateName === "lean-canvas" && isLeanSubarea(sectionKey, field.title);
   return `
-    <article class="field">
-      <h4>${renderIcon(icon)} ${escapeHtml(field.title)}</h4>
+    <article class="field${subarea ? " field-subarea" : ""}" data-field-index="${fieldIndex}">
+      ${subarea ? `<div class="subarea-title">${escapeHtml(field.title)}</div>` : `<h4>${renderIcon(icon)} ${escapeHtml(field.title)}</h4>`}
       <div class="editable" contenteditable="true">${markdownToHtml(field.content)}</div>
     </article>
   `;
 }
 
-function renderBlock(section, template, icons) {
-  const meta = sectionMeta[section.key];
+function renderBlock(section, templateName, templateConfig, icons) {
+  const meta = templateConfig.sections[section.key];
   const icon = section.icon || icons[section.key] || "square";
-  const fields = section.fields.map((field) => renderField(field, section.key, icons)).join("");
+  const fields = section.fields.map((field, index) => renderField(field, section.key, icons, index, templateName)).join("");
   const badge = meta.required ? `<div class="required-badge">${escapeHtml(meta.required)}</div>` : "";
+  const blockClass = meta.className || `block-${section.key}`;
 
-  if (section.key === "evidencias") {
+  if (templateName === "ptt-enfermagem" && section.key === "evidencias") {
     return `
-      <section class="canvas-block block-evidencias" data-section="${escapeHtml(section.key)}">
+      <section class="canvas-block ${escapeHtml(blockClass)}" data-section="${escapeHtml(section.key)}">
         <div class="block-head">
           <div class="block-icon">${renderIcon(icon)}</div>
           <div>
@@ -469,7 +612,7 @@ function renderBlock(section, template, icons) {
   }
 
   return `
-    <section class="canvas-block block-${escapeHtml(section.key)}" data-section="${escapeHtml(section.key)}" data-template="${escapeHtml(template)}">
+    <section class="canvas-block ${escapeHtml(blockClass)}" data-section="${escapeHtml(section.key)}" data-template="${escapeHtml(templateName)}">
       <div class="block-head">
         <div class="block-icon">${renderIcon(icon)}</div>
         <div>
@@ -486,24 +629,25 @@ function renderBlock(section, template, icons) {
 function renderCanvas() {
   const { data, body } = parseFrontMatter(markdownInput.value);
   const template = data.template || "ptt-enfermagem";
+  const templateConfig = getTemplate(template);
   const visual = data.visual || {};
   const icons = iconMap[template] || iconMap["ptt-enfermagem"];
   const parsedSections = parseMarkdown(body);
-  const sections = mergeSections(parsedSections);
+  const sections = mergeSections(parsedSections, templateConfig);
   const showIcons = iconsToggle.checked && visual.icons !== false;
 
-  canvasRoot.className = `canvas-page${showIcons ? "" : " hide-icons"}`;
+  canvasRoot.className = `canvas-page ${templateConfig.className}${showIcons ? "" : " hide-icons"}`;
   canvasRoot.innerHTML = `
     <header class="canvas-header">
       <div class="header-symbol">${renderIcon(icons.page || "heart-pulse")}</div>
       <div>
-        <h2>${escapeHtml(data.title || "Canvas de Produtos Tecnicos e Tecnologicos (PTT) - Enfermagem")}</h2>
-        <p>${escapeHtml(data.subtitle || "Ciencia, cuidado e impacto social para o SUS e para a sociedade")}</p>
+        <h2>${escapeHtml(data.title || templateConfig.title)}</h2>
+        <p>${escapeHtml(data.subtitle || templateConfig.subtitle)}</p>
       </div>
       <div class="header-people">${renderIcon("users-round")}</div>
     </header>
     <div class="canvas-grid">
-      ${sections.map((section) => renderBlock(section, template, icons)).join("")}
+      ${sections.map((section) => renderBlock(section, template, templateConfig, icons)).join("")}
     </div>
   `;
 
@@ -518,6 +662,7 @@ function syncIconToggleFromMarkdown() {
     iconsToggle.checked = data.visual.icons;
     toolbarIconsToggle.checked = data.visual.icons;
   }
+  templateSelect.value = templateRegistry[data.template] ? data.template : "ptt-enfermagem";
 }
 
 loadInitialMarkdown();
@@ -531,6 +676,9 @@ markdownInput.addEventListener("input", () => {
   localStorage.setItem("canvas-builder-md", markdownInput.value);
   renderCanvas();
 });
+
+canvasRoot.addEventListener("focusout", syncMarkdownFromCanvas);
+canvasRoot.addEventListener("change", syncMarkdownFromCanvas);
 
 iconsToggle.addEventListener("change", () => {
   toolbarIconsToggle.checked = iconsToggle.checked;
@@ -553,6 +701,23 @@ printButton.addEventListener("click", () => window.print());
 printToolbarButton.addEventListener("click", () => window.print());
 downloadButton.addEventListener("click", downloadMarkdown);
 downloadToolbarButton.addEventListener("click", downloadMarkdown);
+downloadHtmlButton.addEventListener("click", downloadHtml);
+downloadHtmlToolbarButton.addEventListener("click", downloadHtml);
+loadLeanCanvasExampleButton.addEventListener("click", loadLeanCanvasExample);
+markdownFileInput.addEventListener("change", uploadMarkdown);
+templateSelect.addEventListener("change", () => {
+  if (templateSelect.value === "lean-canvas") {
+    loadLeanCanvasExample();
+    return;
+  }
+
+  markdownInput.value = parseFrontMatter(sourceMarkdown).data.template === "ptt-enfermagem"
+    ? sourceMarkdown
+    : defaultMarkdown;
+  localStorage.setItem("canvas-builder-md", markdownInput.value);
+  syncIconToggleFromMarkdown();
+  renderCanvas();
+});
 openEditorButton.addEventListener("click", () => setEditorOpen(true));
 closeEditorButton.addEventListener("click", () => setEditorOpen(false));
 
@@ -590,10 +755,142 @@ function setEditorOpen(isOpen) {
 }
 
 function downloadMarkdown() {
+  syncMarkdownFromCanvas();
+
   const { data } = parseFrontMatter(markdownInput.value);
   const title = data.title || "canvas";
   const fileName = `${slugify(title) || "canvas"}.md`;
   const blob = new Blob([markdownInput.value], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+function syncMarkdownFromCanvas() {
+  if (!canvasRoot.querySelector(".canvas-block")) return;
+  const markdown = buildMarkdownFromCanvas();
+  markdownInput.value = markdown;
+  localStorage.setItem("canvas-builder-md", markdown);
+}
+
+async function loadLeanCanvasExample() {
+  try {
+    const response = await fetch("/examples/lean-canvas.md", { cache: "no-store" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    markdownInput.value = await response.text();
+    localStorage.setItem("canvas-builder-md", markdownInput.value);
+    syncIconToggleFromMarkdown();
+    renderCanvas();
+    sourceStatus.textContent = "Exemplo Lean Canvas carregado.";
+  } catch (error) {
+    sourceStatus.textContent = `Nao foi possivel carregar o exemplo Lean Canvas: ${error.message}`;
+  }
+}
+
+function uploadMarkdown(event) {
+  const [file] = event.target.files;
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.addEventListener("load", () => {
+    markdownInput.value = String(reader.result || "");
+    localStorage.setItem("canvas-builder-md", markdownInput.value);
+    syncIconToggleFromMarkdown();
+    renderCanvas();
+    sourceStatus.textContent = `Arquivo carregado: ${file.name}`;
+    markdownFileInput.value = "";
+  });
+  reader.readAsText(file);
+}
+
+function buildMarkdownFromCanvas() {
+  const { data } = parseFrontMatter(markdownInput.value);
+  const templateConfig = getTemplate(data.template || "ptt-enfermagem");
+  const frontMatter = getFrontMatterText(markdownInput.value);
+  const sections = [...canvasRoot.querySelectorAll(".canvas-block")].map((block) => {
+    const key = block.dataset.section;
+    const meta = templateConfig.sections[key];
+    if (!meta) return "";
+
+    const fields = [...block.querySelectorAll(".field")].map((field) => {
+      const title = field.querySelector("h4")?.innerText.trim()
+        || field.querySelector(".subarea-title")?.innerText.trim()
+        || "Campo";
+      const content = editableToMarkdown(field.querySelector(".editable"));
+      return `### ${title}\n${content}`;
+    });
+
+    return `## ${meta.number}. ${meta.title}\n\n${fields.join("\n\n")}`;
+  }).filter(Boolean);
+
+  return `${frontMatter || "---\ntemplate: ptt-enfermagem\n---"}\n\n${sections.join("\n\n")}\n`;
+}
+
+function editableToMarkdown(editable) {
+  if (!editable) return "";
+
+  const lines = [];
+  [...editable.children].forEach((child) => {
+    if (child.tagName === "UL") {
+      [...child.querySelectorAll("li")].forEach((item) => {
+        const checkbox = item.querySelector("input[type='checkbox']");
+        const text = item.innerText.trim();
+        if (checkbox) {
+          lines.push(`- [${checkbox.checked ? "x" : " "}] ${text}`);
+        } else {
+          lines.push(`- ${text}`);
+        }
+      });
+      return;
+    }
+
+    const text = child.innerText.trim();
+    if (text) lines.push(text);
+  });
+
+  if (!lines.length) return editable.innerText.trim();
+  return lines.join("\n");
+}
+
+async function downloadHtml() {
+  syncMarkdownFromCanvas();
+  const { data } = parseFrontMatter(markdownInput.value);
+  const title = data.title || "canvas";
+  const fileName = `${slugify(title) || "canvas"}.html`;
+  let styles = "";
+
+  try {
+    const response = await fetch("styles.css", { cache: "no-store" });
+    if (response.ok) {
+      styles = `<style>${await response.text()}</style>`;
+    }
+  } catch (error) {
+    styles = `<link rel="stylesheet" href="styles.css">`;
+  }
+
+  const html = `<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${escapeHtml(title)}</title>
+    ${styles}
+  </head>
+  <body>
+    <main class="preview-panel exported-html">
+      ${canvasRoot.outerHTML}
+    </main>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"><\/script>
+    <script>lucide.createIcons();<\/script>
+  </body>
+</html>`;
+  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
 
