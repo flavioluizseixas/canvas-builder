@@ -1,3 +1,5 @@
+const DEFAULT_TEMPLATE = "ptt-enfermagem";
+
 const iconMap = {
   "ptt-enfermagem": {
     page: "heart-pulse",
@@ -411,6 +413,8 @@ function slugify(value) {
 }
 
 function parseFrontMatter(source) {
+  source = String(source || "").replace(/^\uFEFF/, "");
+
   if (!source.startsWith("---")) {
     return { data: {}, body: source };
   }
@@ -461,6 +465,51 @@ function parseYamlValue(value) {
   if (value === "true") return true;
   if (value === "false") return false;
   return value.replace(/^["']|["']$/g, "");
+}
+
+function isKnownTemplate(templateName) {
+  return Object.prototype.hasOwnProperty.call(templateRegistry, templateName);
+}
+
+function resolveTemplateName(templateName, fallbackTemplate = DEFAULT_TEMPLATE) {
+  if (isKnownTemplate(templateName)) return templateName;
+  if (isKnownTemplate(fallbackTemplate)) return fallbackTemplate;
+  return DEFAULT_TEMPLATE;
+}
+
+function getSelectedTemplateName() {
+  return resolveTemplateName(templateSelect.value);
+}
+
+function getRenderedTemplateName() {
+  const renderedBlock = canvasRoot.querySelector(".canvas-block[data-template]");
+  return resolveTemplateName(renderedBlock?.dataset.template, getSelectedTemplateName());
+}
+
+function resolveMarkdownTemplate(data, fallbackTemplate = DEFAULT_TEMPLATE) {
+  return resolveTemplateName(data.template, fallbackTemplate);
+}
+
+function ensureFrontMatterTemplate(frontMatter, templateName) {
+  const resolvedTemplate = resolveTemplateName(templateName);
+  if (!frontMatter) return `---\ntemplate: ${resolvedTemplate}\n---`;
+  if (/^template\s*:/m.test(frontMatter)) {
+    return frontMatter.replace(/^template\s*:.+$/m, `template: ${resolvedTemplate}`);
+  }
+  return frontMatter.replace(/^---\s*$/m, `---\ntemplate: ${resolvedTemplate}`);
+}
+
+function ensureMarkdownTemplate(source, fallbackTemplate) {
+  const { data } = parseFrontMatter(source);
+  if (isKnownTemplate(data.template)) return source;
+
+  const resolvedTemplate = resolveTemplateName(fallbackTemplate);
+  const frontMatter = getFrontMatterText(source);
+  if (frontMatter) {
+    return source.replace(frontMatter, ensureFrontMatterTemplate(frontMatter, resolvedTemplate));
+  }
+
+  return `${ensureFrontMatterTemplate("", resolvedTemplate)}\n\n${String(source || "").replace(/^\uFEFF/, "").trim()}\n`;
 }
 
 function parseMarkdown(body) {
@@ -570,7 +619,7 @@ function fieldIcon(sectionKey, title, icons) {
 }
 
 function getTemplate(templateName) {
-  return templateRegistry[templateName] || templateRegistry["ptt-enfermagem"];
+  return templateRegistry[resolveTemplateName(templateName)];
 }
 
 function mergeSections(parsedSections, templateConfig) {
@@ -646,10 +695,10 @@ function renderBlock(section, templateName, templateConfig, icons) {
 
 function renderCanvas() {
   const { data, body } = parseFrontMatter(markdownInput.value);
-  const template = data.template || "ptt-enfermagem";
+  const template = resolveMarkdownTemplate(data, getSelectedTemplateName());
   const templateConfig = getTemplate(template);
   const visual = data.visual || {};
-  const icons = iconMap[template] || iconMap["ptt-enfermagem"];
+  const icons = iconMap[template] || iconMap[DEFAULT_TEMPLATE];
   const parsedSections = parseMarkdown(body);
   const sections = mergeSections(parsedSections, templateConfig);
   const showIcons = iconsToggle.checked && visual.icons !== false;
@@ -679,7 +728,7 @@ function syncIconToggleFromMarkdown() {
   if (data.visual && typeof data.visual.icons === "boolean") {
     iconsToggle.checked = data.visual.icons;
   }
-  templateSelect.value = templateRegistry[data.template] ? data.template : "ptt-enfermagem";
+  templateSelect.value = resolveMarkdownTemplate(data, getSelectedTemplateName());
 }
 
 loadInitialMarkdown();
@@ -718,7 +767,7 @@ downloadHtmlButton.addEventListener("click", downloadHtml);
 markdownFileInput.addEventListener("change", uploadMarkdown);
 templateSelect.addEventListener("change", async () => {
   const nextTemplate = templateSelect.value;
-  const currentTemplate = parseFrontMatter(markdownInput.value).data.template || "ptt-enfermagem";
+  const currentTemplate = resolveMarkdownTemplate(parseFrontMatter(markdownInput.value).data, getRenderedTemplateName());
 
   if (!(await confirmPendingDownload())) {
     templateSelect.value = currentTemplate;
@@ -844,6 +893,7 @@ async function loadCanvasPreset(templateName) {
 async function uploadMarkdown(event) {
   const [file] = event.target.files;
   if (!file) return;
+  const fallbackTemplate = getSelectedTemplateName();
 
   if (!(await confirmPendingDownload())) {
     markdownFileInput.value = "";
@@ -852,7 +902,7 @@ async function uploadMarkdown(event) {
 
   const reader = new FileReader();
   reader.addEventListener("load", () => {
-    markdownInput.value = String(reader.result || "");
+    markdownInput.value = ensureMarkdownTemplate(String(reader.result || ""), fallbackTemplate);
     localStorage.setItem("canvas-builder-md", markdownInput.value);
     sourceMarkdown = markdownInput.value;
     hasPendingDownload = false;
@@ -866,8 +916,9 @@ async function uploadMarkdown(event) {
 
 function buildMarkdownFromCanvas() {
   const { data } = parseFrontMatter(markdownInput.value);
-  const templateConfig = getTemplate(data.template || "ptt-enfermagem");
-  const frontMatter = getFrontMatterText(markdownInput.value);
+  const templateName = resolveMarkdownTemplate(data, getSelectedTemplateName());
+  const templateConfig = getTemplate(templateName);
+  const frontMatter = ensureFrontMatterTemplate(getFrontMatterText(markdownInput.value), templateName);
   const sections = [...canvasRoot.querySelectorAll(".canvas-block")].map((block) => {
     const key = block.dataset.section;
     const meta = templateConfig.sections[key];
@@ -885,7 +936,7 @@ function buildMarkdownFromCanvas() {
     return `${heading}\n\n${fields.join("\n\n")}`;
   }).filter(Boolean);
 
-  return `${frontMatter || "---\ntemplate: ptt-enfermagem\n---"}\n\n${sections.join("\n\n")}\n`;
+  return `${frontMatter}\n\n${sections.join("\n\n")}\n`;
 }
 
 function editableToMarkdown(editable) {
